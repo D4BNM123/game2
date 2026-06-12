@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Aim Trainer with Weapons</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: #fff;
+      overflow: hidden;
+    }
+    #hud {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      background: rgba(0,0,0,0.6);
+      padding: 10px;
+      border-radius: 8px;
+    }
+    #hud span { margin-right: 15px; }
+    #game-area {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+    }
+    .target {
+      position: absolute;
+      border-radius: 50%;
+      background: crimson;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: bold;
+      user-select: none;
+    }
+    #start-screen, #end-screen {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #end-screen { display: none; }
+    button {
+      margin-top: 20px;
+      padding: 15px 30px;
+      font-size: 18px;
+      background: #007bff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      color: #fff;
+    }
+    select {
+      padding: 10px;
+      font-size: 16px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <span id="score">Score: 0</span>
+    <span id="time">Time: 30</span>
+    <span id="accuracy">Accuracy: 0%</span>
+    <span id="weapon">Weapon: None</span>
+  </div>
+  <div id="game-area"></div>
+
+  <div id="start-screen">
+    <h1>Aim Trainer</h1>
+    <p>Select your weapon:</p>
+    <select id="weapon-select">
+      <option value="pistol">Pistol (balanced)</option>
+      <option value="shotgun">Shotgun (large targets, lower score)</option>
+      <option value="sniper">Sniper (tiny targets, high score)</option>
+      <option value="smg">SMG (fast spawn, moderate score)</option>
+    </select>
+    <button id="start-btn">Start Game</button>
+  </div>
+
+  <div id="end-screen">
+    <div id="final-stats"></div>
+    <button id="restart-btn">Play Again</button>
+  </div>
+
+  <script>
+    const gameArea = document.getElementById('game-area');
+    const scoreEl = document.getElementById('score');
+    const timeEl = document.getElementById('time');
+    const accuracyEl = document.getElementById('accuracy');
+    const weaponEl = document.getElementById('weapon');
+    const startScreen = document.getElementById('start-screen');
+    const startBtn = document.getElementById('start-btn');
+    const weaponSelect = document.getElementById('weapon-select');
+    const endScreen = document.getElementById('end-screen');
+    const finalStats = document.getElementById('final-stats');
+    const restartBtn = document.getElementById('restart-btn');
+
+    let score = 0, shots = 0, hits = 0, timeLeft = 30, timer, target;
+    let weaponConfig = {};
+
+    const weapons = {
+      pistol: { size: 50, spawnDelay: 1000, multiplier: 1 },
+      shotgun: { size: 80, spawnDelay: 1200, multiplier: 0.5 },
+      sniper: { size: 30, spawnDelay: 1500, multiplier: 2 },
+      smg: { size: 40, spawnDelay: 600, multiplier: 0.8 }
+    };
+
+    function spawnTarget() {
+      if (target) target.remove();
+      target = document.createElement('div');
+      target.className = 'target';
+      target.style.width = weaponConfig.size + 'px';
+      target.style.height = weaponConfig.size + 'px';
+      const x = Math.random() * (window.innerWidth - weaponConfig.size);
+      const y = Math.random() * (window.innerHeight - weaponConfig.size);
+      target.style.left = x + 'px';
+      target.style.top = y + 'px';
+      target.style.position = 'absolute';
+      target.addEventListener('click', () => {
+        score += weaponConfig.multiplier;
+        hits++;
+        updateHUD();
+        setTimeout(spawnTarget, weaponConfig.spawnDelay);
+      });
+      gameArea.appendChild(target);
+    }
+
+    function updateHUD() {
+      scoreEl.textContent = 'Score: ' + score;
+      accuracyEl.textContent = 'Accuracy: ' + (shots ? Math.round((hits/shots)*100) : 0) + '%';
+    }
+
+    function startGame() {
+      score = 0; shots = 0; hits = 0; timeLeft = 30;
+      const selected = weaponSelect.value;
+      weaponConfig = weapons[selected];
+      weaponEl.textContent = 'Weapon: ' + selected;
+      updateHUD();
+      timeEl.textContent = 'Time: ' + timeLeft;
+      startScreen.style.display = 'none';
+      endScreen.style.display = 'none';
+      spawnTarget();
+      timer = setInterval(() => {
+        timeLeft--;
+        timeEl.textContent = 'Time: ' + timeLeft;
+        if (timeLeft <= 0) endGame();
+      }, 1000);
+    }
+
+    function endGame() {
+      clearInterval(timer);
+      if (target) target.remove();
+      endScreen.style.display = 'flex';
+      finalStats.innerHTML = `
+        <p>Final Score: ${score}</p>
+        <p>Weapon: ${weaponSelect.value}</p>
+        <p>Shots Fired: ${shots}</p>
+        <p>Hits: ${hits}</p>
+        <p>Accuracy: ${shots ? Math.round((hits/shots)*100) : 0}%</p>
+      `;
+    }
+
+    gameArea.addEventListener('click', (e) => {
+      if (e.target.classList.contains('target')) return;
+      shots++;
+      updateHUD();
+    });
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', () => {
+      startScreen.style.display = 'flex';
+      endScreen.style.display = 'none';
+    });
+  </script>
+</body>
+</html>
